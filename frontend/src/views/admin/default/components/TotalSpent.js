@@ -40,12 +40,40 @@ export default function TotalSpent(props) {
 
   // Carbon data context
   const { getEnergyConsumptionData } = useCarbon();
-  const energyData = getEnergyConsumptionData();
   
-  // Calculate efficiency trend
-  const currentEfficiency = energyData.efficiency[energyData.efficiency.length - 1];
-  const previousEfficiency = energyData.efficiency[energyData.efficiency.length - 2];
-  const efficiencyChange = ((currentEfficiency - previousEfficiency) / previousEfficiency * 100).toFixed(1);
+  // State for energy data
+  const [energyData, setEnergyData] = React.useState({
+    monthly: [110, 95, 145, 140, 125, 135, 150, 140, 160, 155, 170, 180],
+    efficiency: [85, 87, 86, 89, 88, 90, 91]
+  });
+  
+  // State for efficiency trend and current efficiency
+  const [efficiencyChange, setEfficiencyChange] = React.useState(0);
+  const [currentEfficiency, setCurrentEfficiency] = React.useState(85);
+  
+  // Load energy data on component mount
+  React.useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Get energy consumption data from the database
+        const data = await getEnergyConsumptionData();
+        setEnergyData(data);
+        
+        // Calculate efficiency trend
+        if (data.efficiency && data.efficiency.length >= 2) {
+          const currentEff = data.efficiency[data.efficiency.length - 1];
+          const previousEff = data.efficiency[data.efficiency.length - 2];
+          const change = ((currentEff - previousEff) / previousEff * 100).toFixed(1);
+          setEfficiencyChange(change);
+          setCurrentEfficiency(currentEff);
+        }
+      } catch (error) {
+        console.error("Error loading energy data:", error);
+      }
+    };
+    
+    loadData();
+  }, [getEnergyConsumptionData]);
   
   return (
     <Card

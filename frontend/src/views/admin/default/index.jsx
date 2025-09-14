@@ -78,6 +78,7 @@ import Tasks from "views/admin/default/components/Tasks";
 import TotalSpent from "views/admin/default/components/TotalSpent";
 import WeeklyRevenue from "views/admin/default/components/WeeklyRevenue";
 import AlertSystem from "components/alerts/AlertSystem";
+import CarbonDashboardType from "components/carbon/CarbonDashboardType";
 import {
   columnsDataCheck,
   columnsDataComplex,
@@ -160,12 +161,16 @@ const DepartmentCarbonData = () => {
 };
 
 export default function CarbonDeptDashboard() {
-  // Chakra Color Mode
+  // Chakra Color Mode - Define all color values at the top level
   const brandColor = useColorModeValue("green.400", "white");
   const boxBg = useColorModeValue("green.50", "whiteAlpha.100"); // subtle green background for cards
+  const cardBg = useColorModeValue("white", "navy.800");
+  const headingColor = useColorModeValue("gray.700", "white");
+  const textColorSecondary = useColorModeValue("gray.500", "gray.400");
+  const alertBoxBg = useColorModeValue("white", "navy.800");
   
   // Carbon data context
-  const { dashboardData, loading } = useCarbon();
+  const { dashboardData, loading, dashboardType, error, currentInstitute } = useCarbon();
   
   // Use real data or fallback to defaults
   const co2Savings = dashboardData?.co2Savings ?? 350.4;
@@ -180,6 +185,20 @@ export default function CarbonDeptDashboard() {
       </Box>
     );
   }
+  
+  // Show error state if there's an error or no institute selected
+  if (error || !currentInstitute) {
+    return (
+      <Box pt={{ base: "130px", md: "80px", xl: "80px" }} textAlign="center">
+        <Text fontSize="lg" color="red.500" mb={4}>
+          {error || "Please select an institute to view the dashboard"}
+        </Text>
+        <Text fontSize="md" color="gray.600">
+          You need to select an institute during login to access the dashboard.
+        </Text>
+      </Box>
+    );
+  }
 
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }} px={{ base: "20px", md: "30px" }}>
@@ -188,90 +207,20 @@ export default function CarbonDeptDashboard() {
         <AlertSystem />
       </Box>
       
+      {/* Institute Information */}
+      <Box mb="20px" bg={cardBg} p={4} borderRadius="lg" boxShadow="sm">
+        <Heading size="md" mb={2} color={headingColor}>
+          {currentInstitute.name} Dashboard
+        </Heading>
+        <Text color={textColorSecondary}>
+          Welcome to your institute-specific carbon dashboard. This dashboard shows data relevant to {currentInstitute.name} only.
+        </Text>
+      </Box>
       
-      <SimpleGrid
-        columns={{ base: 1, md: 2, lg: 3, "2xl": 6 }}
-        gap="15px"
-        mb="15px"
-      >
-        <CarbonMiniStats
-          startContent={
-            <IconBox
-              w="56px"
-              h="56px"
-              bg={boxBg}
-              icon={
-                <Icon w="32px" h="32px" as={MdBarChart} color={brandColor} />
-              }
-            />
-          }
-          name="CO₂ Savings (tonnes)"
-          value={co2Savings.toFixed(1)}
-          growth="+12.5%"
-        />
-        <CarbonMiniStats
-          startContent={
-            <IconBox
-              w="56px"
-              h="56px"
-              bg={boxBg}
-              icon={
-                <Icon w="32px" h="32px" as={MdAttachMoney} color={brandColor} />
-              }
-            />
-          }
-          name="Carbon Budget Used (this month)"
-          value={`${carbonBudgetUsed.toFixed(2)} ENTO`}
-        />
-        <CarbonMiniStats growth="+23%" name="Offsets Purchased" value="574.34" />
-        <CarbonMiniStats
-          endContent={
-            <Flex me="-16px" mt="10px">
-             
-              <Select
-                id="balance"
-                variant="mini"
-                mt="5px"
-                me="0px"
-                defaultValue="carbon"
-              >
-                <option value="carbon">CO₂</option>
-                <option value="water">Water</option>
-                <option value="gba">Biodiversity</option>
-              </Select>
-            </Flex>
-          }
-          name="Carbon Wallet Balance"
-          value={`${walletBalance.toLocaleString()} ENTO`}
-        />
-        <CarbonMiniStats
-          startContent={
-            <IconBox
-              w="56px"
-              h="56px"
-              bg="linear-gradient(90deg, #59b769 0%, #64b5f6 100%)"
-              icon={<Icon w="28px" h="28px" as={MdAddTask} color="white" />}
-            />
-          }
-          name="New Reduction Initiatives"
-          value="154"
-        />
-        <CarbonMiniStats
-          startContent={
-            <IconBox
-              w="56px"
-              h="56px"
-              bg={boxBg}
-              icon={
-                <Icon w="32px" h="32px" as={MdFileCopy} color={brandColor} />
-              }
-            />
-          }
-          name="Carbon Value"
-          value="2,935"
-        />
-      </SimpleGrid>
+      {/* Personalized Dashboard Based on Selected Type */}
+      <CarbonDashboardType dashboardType={dashboardType} />
 
+      {/* Additional Dashboard Components */}
       <SimpleGrid columns={{ base: 1, md: 2, xl: 2 }} gap="15px" mb="15px">
         <TotalSpent title="Energy Consumption" />
         <WeeklyRevenue title="Weekly Carbon Revenue" />

@@ -45,7 +45,9 @@ import {
   InputGroup,
   InputLeftElement,
 } from "@chakra-ui/react";
-import React, { useState } from "react";
+import UserDashboardPreferences from "components/carbon/UserDashboardPreferences";
+import React, { useState, useEffect } from "react";
+import buildingDataService from "services/buildingDataService";
 import {
   MdPerson,
   MdWork,
@@ -115,6 +117,11 @@ export default function ProfilePage() {
     totalMembers: 450,
     activeMembers: 320,
   });
+  
+  // Building Information
+  const [buildingInfo, setBuildingInfo] = useState(null);
+  const [buildingsList, setBuildingsList] = useState([]);
+  const [selectedBuildingId, setSelectedBuildingId] = useState("");
 
   // Savings Data for Last One Year
   const [savingsData, setSavingsData] = useState([
@@ -141,9 +148,25 @@ export default function ProfilePage() {
     setEditData(personalInfo);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setPersonalInfo(editData);
     setIsEditing(false);
+    
+    // If a building was selected, update the user's building
+    if (selectedBuildingId) {
+      try {
+        // In a real app, you would get the userId from auth context
+        const userId = "user123"; // Placeholder
+        await buildingDataService.updateUserBuilding(userId, selectedBuildingId);
+        
+        // Fetch the updated building info
+        const buildingData = await buildingDataService.getBuildingById(selectedBuildingId);
+        setBuildingInfo(buildingData);
+      } catch (error) {
+        console.error("Error updating building:", error);
+      }
+    }
+    
     toast({
       title: "Profile Updated",
       description: "Your profile information has been saved successfully.",
@@ -170,6 +193,29 @@ export default function ProfilePage() {
       setPostText("");
     }
   };
+  
+  // Fetch buildings data on component mount
+  useEffect(() => {
+    const fetchBuildings = async () => {
+      try {
+        const buildings = await buildingDataService.getAllBuildings();
+        setBuildingsList(buildings);
+        
+        // In a real app, you would get the userId from auth context
+        const userId = "user123"; // Placeholder
+        const userData = await buildingDataService.getUserWithBuilding(userId);
+        
+        if (userData.building) {
+          setBuildingInfo(userData.building);
+          setSelectedBuildingId(userData.building.buildingId);
+        }
+      } catch (error) {
+        console.error("Error fetching buildings:", error);
+      }
+    };
+    
+    fetchBuildings();
+  }, []);
 
   return (
     <Box pt={{ base: "130px", md: "80px", xl: "80px" }}>
@@ -222,7 +268,77 @@ export default function ProfilePage() {
             </HStack>
           )}
         </Flex>
-      </Flex>
+    </Flex>
+    
+    {/* User Dashboard Preferences */}
+    <UserDashboardPreferences mb="20px" />
+    
+    {/* Building Information Section */}
+    <Card mb="20px" bg={cardBg} boxShadow="md">
+      <CardHeader>
+        <Flex justify="space-between" align="center">
+          <Heading size="md" color={textColor}>
+            <Icon as={MdBusiness} mr="2" /> Building Information
+          </Heading>
+          {isEditing && (
+            <Box>
+              <Text mb="2" fontSize="sm">Select Your Building:</Text>
+              <select 
+                value={selectedBuildingId} 
+                onChange={(e) => setSelectedBuildingId(e.target.value)}
+                style={{ 
+                  padding: '8px', 
+                  borderRadius: '5px', 
+                  borderColor: borderColor,
+                  backgroundColor: cardBg,
+                  color: textColor,
+                  width: '100%'
+                }}
+              >
+                <option value="">Select a building</option>
+                {buildingsList.map((building) => (
+                  <option key={building.buildingId} value={building.buildingId}>
+                    {building.instituteName} - {building.buildingName}
+                  </option>
+                ))}
+              </select>
+            </Box>
+          )}
+        </Flex>
+      </CardHeader>
+      <CardBody>
+        {buildingInfo ? (
+          <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
+            <Stat>
+              <StatLabel>Institute</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.instituteName}</StatNumber>
+            </Stat>
+            <Stat>
+              <StatLabel>Building Name</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.buildingName}</StatNumber>
+            </Stat>
+            <Stat>
+              <StatLabel>Building Type</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.buildingType}</StatNumber>
+            </Stat>
+            <Stat>
+              <StatLabel>City</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.city}</StatNumber>
+            </Stat>
+            <Stat>
+              <StatLabel>Building Area</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.buildingArea.toLocaleString()} sq ft</StatNumber>
+            </Stat>
+            <Stat>
+              <StatLabel>Year Built</StatLabel>
+              <StatNumber fontSize="lg">{buildingInfo.buildingYear || 'Unknown'}</StatNumber>
+            </Stat>
+          </SimpleGrid>
+        ) : (
+          <Text color={textColorSecondary}>No building information available. Please select a building when editing your profile.</Text>
+        )}
+      </CardBody>
+    </Card>
 
       {/* Profile Banner Card */}
       <Card bg={cardBg} mb="30px" borderColor={borderColor} overflow="hidden">
@@ -569,9 +685,9 @@ export default function ProfilePage() {
                     </CardBody>
                   </Card>
                 </SimpleGrid>
-          </Box>
-        </CardBody>
-      </Card>
-    </Box>
-  );
-}
+              </Box>
+            </CardBody>
+          </Card>
+        </Box>
+      )
+    }

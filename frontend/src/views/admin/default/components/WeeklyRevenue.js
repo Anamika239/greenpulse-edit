@@ -35,9 +35,38 @@ export default function WeeklyRevenue(props) {
 
   // Carbon data context
   const { getEnergyConsumptionData } = useCarbon();
-
-  // Generate weekly energy consumption data by department
-  const weeklyEnergyData = [
+  
+  // State for energy data
+  const [energyData, setEnergyData] = React.useState({
+    weekly: [
+      {
+        name: "Computer Science Dept",
+        data: [180, 165, 195, 175, 185, 190, 170]
+      },
+      {
+        name: "Engineering Dept", 
+        data: [220, 200, 240, 210, 225, 235, 205]
+      }
+    ]
+  });
+  
+  // Load energy data on component mount
+  React.useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Get energy consumption data from the database
+        const data = await getEnergyConsumptionData();
+        setEnergyData(data);
+      } catch (error) {
+        console.error("Error loading energy data:", error);
+      }
+    };
+    
+    loadData();
+  }, [getEnergyConsumptionData]);
+  
+  // Use weekly data from the database or use default if not available
+  const weeklyEnergyData = energyData.weekly || [
     {
       name: "Computer Science Dept",
       data: [180, 165, 195, 175, 185, 190, 170]

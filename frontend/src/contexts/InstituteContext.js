@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import instituteService from '../services/instituteService';
 
 const InstituteContext = createContext();
 
@@ -15,100 +16,36 @@ export const InstituteProvider = ({ children }) => {
   const [institutes, setInstitutes] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Mock institutes data - in real app, this would come from backend
-  const mockInstitutes = [
-    {
-      id: 'inst_001',
-      name: 'Green University',
-      campusId: 'GU_MAIN',
-      location: 'Main Campus',
-      address: '123 Green Street, Eco City',
-      established: '1995',
-      totalBuildings: 12,
-      totalStudents: 15000,
-      energyCapacity: 50000, // kWh per month
-      carbonBudget: 10000, // ENTO per month
-      contact: {
-        email: 'admin@greenuniversity.edu',
-        phone: '+1-555-0123'
-      }
-    },
-    {
-      id: 'inst_002',
-      name: 'EcoTech Institute',
-      campusId: 'ETI_NORTH',
-      location: 'North Campus',
-      address: '456 Sustainable Ave, Green Valley',
-      established: '2005',
-      totalBuildings: 8,
-      totalStudents: 8500,
-      energyCapacity: 35000,
-      carbonBudget: 7500,
-      contact: {
-        email: 'info@ecotech.edu',
-        phone: '+1-555-0456'
-      }
-    },
-    {
-      id: 'inst_003',
-      name: 'Climate College',
-      campusId: 'CC_SOUTH',
-      location: 'South Campus',
-      address: '789 Renewable Blvd, Clean City',
-      established: '2010',
-      totalBuildings: 6,
-      totalStudents: 6200,
-      energyCapacity: 28000,
-      carbonBudget: 6000,
-      contact: {
-        email: 'contact@climatecollege.edu',
-        phone: '+1-555-0789'
-      }
-    },
-    {
-      id: 'inst_004',
-      name: 'Environmental Academy',
-      campusId: 'EA_EAST',
-      location: 'East Campus',
-      address: '321 Conservation Dr, Nature Town',
-      established: '1988',
-      totalBuildings: 15,
-      totalStudents: 22000,
-      energyCapacity: 65000,
-      carbonBudget: 12000,
-      contact: {
-        email: 'admin@envacademy.edu',
-        phone: '+1-555-0321'
-      }
-    }
-  ];
-
-  // Load institutes data
+  // Load institutes data from MongoDB
   useEffect(() => {
     const loadInstitutes = async () => {
       try {
         setLoading(true);
-        // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setInstitutes(mockInstitutes);
+        // Fetch institutes from API (grouped from building_data collection)
+        const institutesData = await instituteService.getAllInstitutes();
+        
+        // Data is already formatted by the backend API
+        setInstitutes(institutesData);
         
         // Load current institute from localStorage
         const savedInstitute = localStorage.getItem('greenpulse_current_institute');
         if (savedInstitute) {
-          const institute = mockInstitutes.find(inst => inst.id === savedInstitute);
+          const institute = institutesData.find(inst => inst.id === savedInstitute);
           if (institute) {
             setCurrentInstitute(institute);
           }
         }
       } catch (error) {
         console.error('Error loading institutes:', error);
+        // Set empty array if API fails
+        setInstitutes([]);
       } finally {
         setLoading(false);
       }
     };
 
     loadInstitutes();
-  }, []); // Empty dependency array is correct - mockInstitutes is static
+  }, []);
 
   // Set current institute
   const selectInstitute = (instituteId) => {

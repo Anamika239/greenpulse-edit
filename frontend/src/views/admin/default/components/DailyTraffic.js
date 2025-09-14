@@ -7,9 +7,9 @@ import BarChart from "components/charts/BarChart";
 // Custom components
 import Card from "components/card/CarbonCard.js";
 import {
-  barChartDataDailyTraffic,
   barChartOptionsDailyTraffic,
 } from "variables/charts";
+import { useCarbon } from "contexts/CarbonContext";
 
 // Assets
 import { RiArrowUpSFill } from "react-icons/ri";
@@ -19,6 +19,34 @@ export default function DailyTraffic(props) {
 
   // Chakra Color Mode
   const textColor = useColorModeValue("secondaryGray.900", "white");
+  
+  // Carbon data context
+  const { getEnergyConsumptionData } = useCarbon();
+  
+  // State for energy data
+  const [barChartDataDailyTraffic, setBarChartDataDailyTraffic] = React.useState([
+    {
+      name: "Carbon Levels",
+      data: [20, 30, 40, 20, 45, 50, 30],
+    },
+  ]);
+  
+  // Load energy data on component mount
+  React.useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Get energy consumption data from the database
+        const data = await getEnergyConsumptionData();
+        if (data.daily) {
+          setBarChartDataDailyTraffic(data.daily);
+        }
+      } catch (error) {
+        console.error("Error loading energy data:", error);
+      }
+    };
+    
+    loadData();
+  }, [getEnergyConsumptionData]);
   return (
     <Card align='center' direction='column' w='100%' {...rest}>
       <Flex justify='space-between' align='start' px='10px' pt='5px'>

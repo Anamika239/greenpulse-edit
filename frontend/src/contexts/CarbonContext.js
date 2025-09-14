@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import carbonDataService from '../services/carbonDataService';
+import { useInstitute } from './InstituteContext';
 
 const CarbonContext = createContext();
 
@@ -25,6 +26,12 @@ export const CarbonProvider = ({ children }) => {
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [dashboardType, setDashboardType] = useState(() => {
+    return localStorage.getItem('userDashboardType') || 'standard';
+  });
+  
+  // Get current institute from InstituteContext
+  const { currentInstitute } = useInstitute();
 
   // Load dashboard data
   const loadDashboardData = async () => {
@@ -32,9 +39,16 @@ export const CarbonProvider = ({ children }) => {
       setLoading(true);
       // Add a small delay to show loading state
       await new Promise(resolve => setTimeout(resolve, 500));
-      const data = carbonDataService.getDashboardData();
-      setDashboardData(data);
-      setError(null);
+      
+      // Only fetch data if user has selected an institute
+      if (currentInstitute) {
+        const data = carbonDataService.getDashboardData(currentInstitute.id);
+        setDashboardData(data);
+        setError(null);
+      } else {
+        setDashboardData(null);
+        setError('Please select an institute to view dashboard data');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -134,17 +148,25 @@ export const CarbonProvider = ({ children }) => {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [currentInstitute]);
+
+  // Save dashboard type preference to localStorage when it changes
+  useEffect(() => {
+    localStorage.setItem('userDashboardType', dashboardType);
+  }, [dashboardType]);
 
   const value = {
     dashboardData,
     loading,
     error,
+    dashboardType,
+    setDashboardType,
     updateWalletBalance,
     purchaseCarbonOffset,
     recordEnergyConsumption,
     getEnergyConsumptionData,
-    refreshData
+    refreshData,
+    currentInstitute
   };
 
   return (
